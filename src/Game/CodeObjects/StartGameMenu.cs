@@ -240,7 +240,7 @@ namespace OpenCiv1
 				this.oParent.GameData.Players[this.oParent.GameData.HumanPlayerID & 7].PalaceData1[i + 8] = 0;
 			}
 
-			this.oParent.GameData.Players[this.oParent.GameData.HumanPlayerID].Nationality = "";
+			this.oParent.GameData.Players[this.oParent.GameData.HumanPlayerID & 7].Nationality = "";
 
 			if (this.oParent.GameData.HumanPlayerID != 0)
 			{
@@ -588,10 +588,12 @@ namespace OpenCiv1
 					if (tryCount <= 2000 || playerID == this.oParent.GameData.HumanPlayerID && oParent.GameData.TurnCount == 0)
 					{
 						// Instruction address 0x0000:0x0b54, size: 5
-						if (this.oParent.MapManagement.F0_2aea_134a_GetTerrainType(xStart, yStart) == TerrainTypeEnum.Water ||
-							-((tryCount / 32) - 12) > landOwnership || distance < 10 - (tryCount / 64) || 
-							this.oParent.GameData.Continents[this.oParent.MapManagement.F0_2aea_1942_GetGroupID(xStart, yStart)].BuildSiteCount < -((this.oParent.GameData.TurnCount / 32) + (tryCount / 64) - 32) ||
-							(this.oParent.GameData.Year > 0 && cityCount[this.oParent.MapManagement.F0_2aea_1942_GetGroupID(xStart, yStart)] != 0) ||
+						int groupID = this.oParent.MapManagement.F0_2aea_1942_GetGroupID(xStart, yStart);
+						if (groupID >= 64 ||
+							this.oParent.MapManagement.F0_2aea_134a_GetTerrainType(xStart, yStart) == TerrainTypeEnum.Water ||
+							-((tryCount / 32) - 12) > landOwnership || distance < 10 - (tryCount / 64) ||
+							this.oParent.GameData.Continents[groupID].BuildSiteCount < -((this.oParent.GameData.TurnCount / 32) + (tryCount / 64) - 32) ||
+							(this.oParent.GameData.Year > 0 && cityCount[groupID] != 0) ||
 							this.oParent.MapManagement.F0_2aea_1894_CellHasMinorTribeHut(
 								this.oParent.MapManagement.F0_2aea_134a_GetTerrainType(xStart, yStart), xStart, yStart)) goto L0a5e;
 					}
