@@ -39,6 +39,8 @@ namespace OpenCiv1
 			goto L0578;
 
 		L0054:
+			// Reset land tile counter so world generation runs fully on re-entry
+			this.oCPU.WriteUInt16(this.oCPU.DS.UInt16, 0x67fe, 0x0);
 			F7_0000_17cf();
 
 			// Instruction address 0x0000:0x006b, size: 5
@@ -57,7 +59,6 @@ namespace OpenCiv1
 			this.oCPU.AX.UInt16 = this.oCPU.ADD_UInt16(this.oCPU.AX.UInt16, 0x280);
 			this.oCPU.CMP_UInt16(this.oCPU.AX.UInt16, this.oCPU.ReadUInt16(this.oCPU.DS.UInt16, 0x67fe));
 			if (this.oCPU.Flags.G) goto L0073;
-
 			// Instruction address 0x0000:0x009f, size: 5
 			this.oParent.MenuBoxDialog.F0_2d05_0a05_DrawRectangle(0, 0, 79, 49, 0);
 
@@ -1239,17 +1240,27 @@ namespace OpenCiv1
 			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
 				case 0:
-					this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xd0))].Size +=
-						this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size;
-
-					this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size = 0;
+					{
+						int idxDst = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xd0));
+						int idxSrc = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22));
+						if (idxDst < 64 && idxSrc < 64)
+						{
+							this.oParent.GameData.Continents[idxDst].Size += this.oParent.GameData.Continents[idxSrc].Size;
+							this.oParent.GameData.Continents[idxSrc].Size = 0;
+						}
+					}
 					break;
 
 				case 1:
-					this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xd0))].Size +=
-						this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size;
-
-					this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size = 0;
+					{
+						int idxDst = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xd0));
+						int idxSrc = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22));
+						if (idxDst < 64 && idxSrc < 64)
+						{
+							this.oParent.GameData.Oceans[idxDst].Size += this.oParent.GameData.Oceans[idxSrc].Size;
+							this.oParent.GameData.Oceans[idxSrc].Size = 0;
+						}
+					}
 					break;
 
 				default:
@@ -1307,22 +1318,27 @@ namespace OpenCiv1
 			this.oCPU.BX.UInt16 = this.oCPU.ReadUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xae));
 			this.oCPU.BX.UInt16 = this.oCPU.SHL_UInt16(this.oCPU.BX.UInt16, 0x1);
 
-			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
-				case 0:
-					if (this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xae))].Size != 0)
-						goto L0bac;
+				int idx = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xae));
+				switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
+				{
+					case 0:
+						if (idx < this.oParent.GameData.Continents.Length &&
+							this.oParent.GameData.Continents[idx].Size != 0)
+							goto L0bac;
 
-					break;
+						break;
 
-				case 1:
-					if (this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xae))].Size != 0)
-						goto L0bac;
+					case 1:
+						if (idx < this.oParent.GameData.Oceans.Length &&
+							this.oParent.GameData.Oceans[idx].Size != 0)
+							goto L0bac;
 
-					break;
+						break;
 
-				default:
-					throw new IndexOutOfRangeException("Continent selector out of range");
+					default:
+						throw new IndexOutOfRangeException("Continent selector out of range");
+				}
 			}
 
 		L0bc4:
@@ -1340,18 +1356,24 @@ namespace OpenCiv1
 			this.oCPU.BX.UInt16 = this.oCPU.ReadUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22));
 			this.oCPU.BX.UInt16 = this.oCPU.SHL_UInt16(this.oCPU.BX.UInt16, 0x1);
 
-			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
-				case 0:
-					this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size++;
-					break;
+				int idx = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22));
+				if (idx >= 0 && idx < 64)
+				{
+					switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
+					{
+						case 0:
+							this.oParent.GameData.Continents[idx].Size++;
+							break;
 
-				case 1:
-					this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x22))].Size++;
-					break;
+						case 1:
+							this.oParent.GameData.Oceans[idx].Size++;
+							break;
 
-				default:
-					throw new IndexOutOfRangeException("Continent selector out of range");
+						default:
+							throw new IndexOutOfRangeException("Continent selector out of range");
+					}
+				}
 			}
 
 			this.oCPU.WriteUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x6), 0x1);
@@ -1484,23 +1506,30 @@ namespace OpenCiv1
 			this.oCPU.BX.UInt16 = this.oCPU.ReadUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.DI.UInt16 - 0xce));
 			this.oCPU.BX.UInt16 = this.oCPU.SHL_UInt16(this.oCPU.BX.UInt16, 0x1);
 
-			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
-				case 0:
-					if (this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.DI.UInt16 - 0xce))].Size >=
-						this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24))].Size)
-						goto L0ce2;
+				int idxA = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.DI.UInt16 - 0xce));
+				int idxB = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24));
+				int sizeA = (idxA >= 0 && idxA < 64) ? this.oParent.GameData.Continents[idxA].Size : 0;
+				int sizeB = (idxB >= 0 && idxB < 64) ? this.oParent.GameData.Continents[idxB].Size : 0;
+				int oceanSizeA = (idxA >= 0 && idxA < 64) ? this.oParent.GameData.Oceans[idxA].Size : 0;
+				int oceanSizeB = (idxB >= 0 && idxB < 64) ? this.oParent.GameData.Oceans[idxB].Size : 0;
 
-					break;
+				switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
+				{
+					case 0:
+						if (sizeA >= sizeB)
+							goto L0ce2;
 
-				case 1:
-					if (this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.DI.UInt16 - 0xce))].Size >=
-						this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24))].Size)
-						goto L0ce2;
-					break;
+						break;
 
-				default:
-					throw new IndexOutOfRangeException("Continent selector out of range");
+					case 1:
+						if (oceanSizeA >= oceanSizeB)
+							goto L0ce2;
+						break;
+
+					default:
+						throw new IndexOutOfRangeException("Continent selector out of range");
+				}
 			}
 
 			this.oCPU.WriteUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0xac), 0xf);
@@ -1563,21 +1592,26 @@ namespace OpenCiv1
 			this.oCPU.BX.UInt16 = this.oCPU.ReadUInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16);
 			this.oCPU.BX.UInt16 = this.oCPU.SHL_UInt16(this.oCPU.BX.UInt16, 0x1);
 
-			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
-				case 0:
-					this.oCPU.WriteInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16, this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16)].Size);
-					break;
+				int idx = this.oCPU.ReadInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16);
+				int size = 0;
+				switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
+				{
+					case 0:
+						size = (idx >= 0 && idx < 64) ? this.oParent.GameData.Continents[idx].Size : 0;
+						break;
 
-				case 1:
-					this.oCPU.WriteInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16, this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16)].Size);
-					break;
+					case 1:
+						size = (idx >= 0 && idx < 64) ? this.oParent.GameData.Oceans[idx].Size : 0;
+						break;
 
-				default:
-					throw new IndexOutOfRangeException("Continent selector out of range");
+					default:
+						throw new IndexOutOfRangeException("Continent selector out of range");
+				}
+				this.oCPU.WriteInt16(this.oCPU.DS.UInt16, this.oCPU.SI.UInt16, (short)size);
 			}
 
-			this.oCPU.WriteUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24), 
+			this.oCPU.WriteUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24),
 				this.oCPU.INC_UInt16(this.oCPU.ReadUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24))));
 
 			this.oCPU.CMP_UInt16(this.oCPU.ReadUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24)), 0xf);
@@ -1594,20 +1628,26 @@ namespace OpenCiv1
 			this.oCPU.CX.LowUInt8 = 0x7;
 			this.oCPU.BX.UInt16 = this.oCPU.SHL_UInt16(this.oCPU.BX.UInt16, this.oCPU.CX.LowUInt8);
 
-			switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
 			{
-				case 0:
-					this.oParent.GameData.Continents[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24))].Size =
-						this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.SI.UInt16 - 0xce));
-					break;
+				int idx = this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24));
+				if (idx >= 0 && idx < 64)
+				{
+					switch (this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x8)))
+					{
+						case 0:
+							this.oParent.GameData.Continents[idx].Size =
+								this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.SI.UInt16 - 0xce));
+							break;
 
-				case 1:
-					this.oParent.GameData.Oceans[this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24))].Size =
-						this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.SI.UInt16 - 0xce));
-					break;
+						case 1:
+							this.oParent.GameData.Oceans[idx].Size =
+								this.oCPU.ReadInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 + this.oCPU.SI.UInt16 - 0xce));
+							break;
 
-				default:
-					throw new IndexOutOfRangeException("Continent selector out of range");
+						default:
+							throw new IndexOutOfRangeException("Continent selector out of range");
+					}
+				}
 			}
 
 			this.oCPU.WriteUInt16(this.oCPU.SS.UInt16, (ushort)(this.oCPU.BP.UInt16 - 0x24), 
